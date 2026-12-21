@@ -132,7 +132,8 @@ const log=(a,actor=user,sid=sessionId)=>{S.log.unshift({t:new Date().toISOString
 const sessionKey=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
 const when=t=>{const d=new Date(t);return Number.isNaN(d.getTime())?String(t||''):d.toLocaleString()};
 const classes=()=>[...new Set(S.students.map(s=>s.cls))].sort();
-const studs=c=>S.students.filter(s=>s.cls===c);
+const firstName=name=>String(name||'').trim().split(/\s+/)[0]||'';
+const studs=c=>S.students.filter(s=>s.cls===c).sort((a,b)=>firstName(a.name).localeCompare(firstName(b.name),undefined,{sensitivity:'base'})||String(a.name||'').localeCompare(String(b.name||''),undefined,{sensitivity:'base'}));
 const offeredSubjects=c=>Array.isArray(S.classSubjects&&S.classSubjects[c])?S.subjects.filter(s=>S.classSubjects[c].includes(s)):S.subjects;
 function calc(id,sub){const r=(S.scores[id]||{})[sub];if(!r||r.sba===''||r.exam===''||r.sba==null||r.exam==null)return null;
  const cls=+r.sba+20,ex=+r.exam/2;return{cls,ex,tot:cls+ex}}
