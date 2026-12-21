@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Excel Montessori Centre Grading System</title>
-<link rel="icon" type="image/png" href="assets/excel-montessori-logo.png">
-<link rel="apple-touch-icon" href="assets/excel-montessori-logo.png">
+<link rel="icon" type="image/png" href="excel-montessori-logo.png">
+<link rel="apple-touch-icon" href="excel-montessori-logo.png">
 <meta name="claude:search" content="School grading and report card system for Excel Montessori Centre. Teachers log in, enter SBA and exam scores per subject, and the app computes class score, exam score, totals, WASSCE grades and positions, then prints terminal report cards. Looks like a blue and orange school admin dashboard. Also called a school report card generator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -110,7 +110,7 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S)S=DEF();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!warned){warned=true;alert('Browser storage is unavailable. Data will be lost when you close this page.')}}}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const SITE_LOGO='assets/excel-montessori-logo.png';
+const SITE_LOGO='excel-montessori-logo.png';
 const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:Math.min(n%10,4)>3?0:n%10]||'th');
 const hash=s=>{let h=5381;for(const c of 'emc|'+s)h=((h<<5)+h+c.charCodeAt(0))|0;return String(h)};
 const log=a=>{S.log.unshift({t:new Date().toLocaleString(),u:user,a});S.log=S.log.slice(0,300);save()};
@@ -124,7 +124,7 @@ function overall(id){let t=0;S.subjects.forEach(b=>{const r=calc(id,b);if(r)t+=r
 function ovPos(c,id){const v={};studs(c).forEach(s=>v[s.id]=overall(s.id));return ord(rank(v,id))}
 
 function render(){const a=document.getElementById('app');
- if(!user){a.innerHTML=`<div class="lw" style="background-image:url('assets/login-background.jpg')"><div class="card login"><img class="lg" src="${SITE_LOGO}" alt="Excel Montessori Centre"><h3 style="margin:8px 0;text-align:center">Staff login</h3>
+ if(!user){a.innerHTML=`<div class="lw" style="background-image:url('login-background.jpg')"><div class="card login"><img class="lg" src="${SITE_LOGO}" alt="Excel Montessori Centre"><h3 style="margin:8px 0;text-align:center">Staff login</h3>
  ${S.pw?'':'<p><b>First launch:</b> set a password for the Exceladmin login.</p>'}
  <label>Username</label><input id="u" value="Exceladmin" autocomplete="username">
  <label>${S.pw?'Password':'New password (min 6 characters)'}</label><input id="p" type="password">
