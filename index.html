@@ -100,6 +100,17 @@ nav button.on{background:#fff;color:#1f4fbf;opacity:1}
 .an{padding-top:calc(96px*var(--z,1))}.an h1{font-size:calc(26px*var(--z,1))}.an h4{font-size:calc(16px*var(--z,1))}.an p{font-size:calc(15.5px*var(--z,1))}
 .cl{width:calc(270px*var(--z,1))}.tm{font-size:calc(56px*var(--z,1))}.rc{font-size:calc(34px*var(--z,1))}.pb{margin-top:calc(26px*var(--z,1))}.ph{margin-top:calc(28px*var(--z,1))}
 .pr span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.edit-report-modal{position:fixed;inset:0;z-index:20;background:rgba(16,22,42,.72);display:flex;align-items:center;justify-content:center;padding:18px}
+.edit-report-modal[hidden]{display:none}
+.edit-report-dialog{width:min(680px,100%);max-height:90vh;overflow:auto;background:var(--card);color:var(--tx);border-radius:12px;border:1px solid var(--bd);box-shadow:0 18px 50px rgba(0,0,0,.35);padding:18px}
+.edit-report-dialog h3{margin:0 0 12px;color:var(--pri)}
+.edit-report-dialog .editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.edit-report-dialog .span-2{grid-column:1/-1}
+.edit-report-dialog textarea{width:100%;min-height:86px;resize:vertical}
+.edit-report-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.report-remark-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.report-remark-presets button{font-size:12px;padding:5px 8px}
+@media(max-width:600px){.edit-report-dialog .editor-grid{grid-template-columns:1fr}.edit-report-dialog .span-2{grid-column:auto}}
 </style></head><body>
 <div id="app"></div>
 <script>
@@ -231,6 +242,7 @@ function sig(k,el){const f=el.files[0];if(!f)return;const r=new FileReader();r.o
 function rep(){const L=studs(cur);
  M(`<div class="card row noprint">${clsPick('rsel=\'all\';rep()')}<div><label>Select student</label><select onchange="rsel=this.value;log('Selected report card '+(this.value==='all'?'all candidates':(this.options[this.selectedIndex].text)));rep()"><option value="all" ${rsel==='all'?'selected':''}>All candidates in class</option>${L.map(s=>`<option value="${s.id}" ${rsel===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
  <button class="alt" onclick="printReports()">Print selected cards</button>
+ <button class="ghost" ${rsel==='all'?'disabled':''} onclick="openReportEditor()">Edit report</button>
  <div><label><input type="checkbox" ${inc?'checked':''} onchange="inc=this.checked;rep()"> Include anthem and cover spread</label></div></div>
  <div class="card noprint" style="border-left:4px solid var(--acc)"><b>${rsel==='all'?'Printing: ALL candidates in '+esc(cur)+' ('+L.length+' report cards)':'Printing: INDIVIDUAL report card – '+esc((L.find(x=>x.id===rsel)||{}).name||'')}</b><br><span class="mut">To print or save as PDF, use the artifact’s Export → PDF. Only the report cards selected here are printed (A4 landscape).</span></div>
  ${L.filter(s=>rsel==='all'||s.id===rsel).map(s=>card(s)).join('')||'<div class="card">Add students first.</div>'}`);fit()}
@@ -250,6 +262,55 @@ function card(s){const R=S.rep[s.id]||{};
  return (inc?A:'')+B}
 function repF(id,k,v){(S.rep[id]=S.rep[id]||{})[k]=v;const s=S.students.find(x=>x.id===id);log(`Updated ${s?s.name:'student'} report card ${k}`)}
 function printReports(){const count=studs(cur).filter(s=>rsel==='all'||s.id===rsel).length;log(`Started printing ${count} report card${count===1?'':'s'} for ${cur}`);window.print()}
+
+function openReportEditor(){
+ if(rsel==='all')return;
+ const s=S.students.find(x=>x.id===rsel);
+ if(!s)return;
+ const R=S.rep[s.id]||{};
+ M(document.getElementById('m').innerHTML+`<div id="reportEditor" class="edit-report-modal noprint" role="dialog" aria-modal="true" aria-labelledby="reportEditorTitle">
+  <div class="edit-report-dialog">
+   <h3 id="reportEditorTitle">Edit report - ${esc(s.name)}</h3>
+   <div class="editor-grid">
+    <div><label>Student name</label><input id="re_name" value="${esc(s.name)}"></div>
+    <div><label>Age</label><input id="re_age" type="number" value="${esc(s.age)}"></div>
+    <div><label>Attendance</label><input id="re_att" value="${esc(R.att||'')}"></div>
+    <div><label>Out of</label><input id="re_out" value="${esc(R.out||'')}"></div>
+    <div><label>Promoted to</label><input id="re_promo" value="${esc(R.promo||'')}"></div>
+    <div><label>Conduct</label><input id="re_conduct" value="${esc(R.conduct||'')}"></div>
+    <div class="span-2"><label>Interest</label><input id="re_interest" value="${esc(R.interest||'')}" style="width:100%"></div>
+    <div class="span-2"><label>Class teacher’s remarks</label><textarea id="re_remarks">${esc(R.remarks||'')}</textarea>
+     <div class="report-remark-presets">
+      <span class="mut">Quick remarks:</span>
+      <button type="button" onclick="setRemarkPreset('An excellent performance. Keep up the good work.')">Excellent</button>
+      <button type="button" onclick="setRemarkPreset('A very good performance. Aim for even greater improvement.')">Very good</button>
+      <button type="button" onclick="setRemarkPreset('A satisfactory performance. More effort is needed.')">Satisfactory</button>
+      <button type="button" onclick="setRemarkPreset('Promising effort, but improvement is needed in the next term.')">Needs improvement</button>
+     </div>
+    </div>
+   </div>
+   <div class="edit-report-actions"><button type="button" class="ghost" onclick="closeReportEditor()">Cancel</button><button type="button" onclick="saveReportEditor()">Save report</button></div>
+  </div>
+ </div>`);
+ document.getElementById('re_name').focus();
+}
+function closeReportEditor(){const el=document.getElementById('reportEditor');if(el)el.remove()}
+function setRemarkPreset(text){const el=document.getElementById('re_remarks');if(el){el.value=text;el.focus()}}
+function saveReportEditor(){
+ if(rsel==='all')return;
+ const s=S.students.find(x=>x.id===rsel);
+ if(!s)return;
+ const name=document.getElementById('re_name').value.trim();
+ if(!name){alert('Student name is required');return}
+ s.name=name;
+ s.age=document.getElementById('re_age').value.trim();
+ const fields={att:'re_att',out:'re_out',promo:'re_promo',conduct:'re_conduct',interest:'re_interest',remarks:'re_remarks'};
+ Object.entries(fields).forEach(([key,inputId])=>repF(s.id,key,document.getElementById(inputId).value.trim()));
+ save();
+ log('Saved report editor details for '+s.name);
+ closeReportEditor();
+ rep();
+}
 
 function set(){const cs=classes();if(cs.length&&!cs.includes(cur))cur=cs[0];M(`<div class="card"><b>Create subject</b><div class="row"><div style="flex:1;min-width:220px"><label>Subject name</label><input id="new_subject" style="width:100%" placeholder="e.g. Social Studies"></div><button onclick="addSubject()">Add subject</button></div><p class="mut">${S.subjects.length?S.subjects.map(s=>esc(s)).join(' · '):'No subjects added yet.'}</p></div>
  <div class="card"><b>Subjects offered by class</b>${cs.length?`<label>Class</label><select onchange="cur=this.value;set()">${cs.map(c=>`<option ${c===cur?'selected':''}>${esc(c)}</option>`).join('')}</select><div id="class_subjects" class="grid">${S.subjects.map(s=>`<label><input type="checkbox" value="${esc(s)}" ${offeredSubjects(cur).includes(s)?'checked':''}> ${esc(s)}</label>`).join('')||'<p class="mut">Add subjects above before assigning them to a class.</p>'}</div><button onclick="saveClassSubjects()">Save class subjects</button>`:'<p class="mut">Add students to create a class before configuring its subjects.</p>'}</div>
