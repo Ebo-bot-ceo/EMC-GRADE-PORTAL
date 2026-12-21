@@ -5,6 +5,7 @@
 <link rel="apple-touch-icon" href="excel-montessori-logo.png">
 <meta name="claude:search" content="School grading and report card system for Excel Montessori Centre. Teachers log in, enter SBA and exam scores per subject, and the app computes class score, exam score, totals, WASSCE grades and positions, then prints terminal report cards. Looks like a blue and orange school admin dashboard. Also called a school report card generator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preload" as="image" href="login-background.webp" fetchpriority="high">
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--tx:#1a2238;--mut:#5a6480;--pri:#1f4fbf;--acc:#e8732a;--yel:#f4c11e;--bd:#d5dbea;--row:#f3e9cf;--bad:#c0262d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10162a;--card:#1a2238;--tx:#e8ecf7;--mut:#9aa6c6;--pri:#6f98ff;--bd:#33405f;--row:#2b2f3f;--bad:#ff7b80}}
@@ -128,7 +129,7 @@ function overall(id){let t=0;const s=S.students.find(x=>x.id===id);if(s)offeredS
 function ovPos(c,id){const v={};studs(c).forEach(s=>v[s.id]=overall(s.id));return ord(rank(v,id))}
 
 function render(){const a=document.getElementById('app');
- if(!user){a.innerHTML=`<div class="lw" style="background-image:url('login-background.jpg')"><div class="card login"><img class="lg" src="${SITE_LOGO}" alt="Excel Montessori Centre"><h3 style="margin:8px 0;text-align:center">Staff login</h3>
+ if(!user){a.innerHTML=`<div class="lw" style="background-image:url('login-background.webp')"><div class="card login"><img class="lg" src="${SITE_LOGO}" alt="Excel Montessori Centre"><h3 style="margin:8px 0;text-align:center">Staff login</h3>
  ${S.pw?'':'<p><b>First launch:</b> set a password for the Exceladmin login.</p>'}
  <label>Username</label><input id="u" value="Exceladmin" autocomplete="username">
  <label>${S.pw?'Password':'New password (min 6 characters)'}</label><input id="p" type="password">
