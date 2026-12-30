@@ -48,6 +48,17 @@ static site through GitHub Pages.
 - A4 landscape printing or printing to PDF
 - Light and dark theme support
 
+## Ranking, partial results and WhatsApp
+
+- Imports accept SBA, Exam, or both. Report cards update at once; grades appear
+  when both parts are in.
+- Class lists are ordered by performance. **School ranking** ranks all classes
+  from Grade 1 to JHS 2 by total score or SBA only.
+- Add a parent number to a student, then use **Report cards** to open WhatsApp
+  with a message and report card link. The sender presses Send. The report data
+  is inside the link, so anyone holding the link can read it.
+- **Settings** downloads and restores a backup of all records.
+
 ## Quick start
 
 ### Run locally
@@ -251,7 +262,7 @@ log:
 `localStorage` is origin-specific. Data is not shared between domains, ports,
 or protocols. Clearing browser site data removes the database.
 
-There is no built-in server-side backup or export feature. Before destructive
+There is no server-side backup. Use **Settings > Download backup**. Before destructive
 browser maintenance or migrating to another origin, preserve the JSON value
 from `emc_grading_v1` using browser developer tools.
 
