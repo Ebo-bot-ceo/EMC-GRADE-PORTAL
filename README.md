@@ -57,6 +57,9 @@ static site through GitHub Pages.
 - Add a parent number to a student, then use **Report cards** to open WhatsApp
   with a message and report card link. The sender presses Send. The report data
   is inside the link, so anyone holding the link can read it.
+- **Send PDF to parent** on **Report cards** makes a PDF of the card. Phones
+  share it straight to WhatsApp or email; on a computer, download it and attach
+  it in the parent's chat.
 - **Settings** downloads and restores a backup of all records.
 
 ## Shared records across devices
@@ -311,6 +314,7 @@ from `emc_grading_v1` using browser developer tools.
 - Screens are rendered as HTML strings with the `esc()` helper.
 - PDF parsing uses PDF.js from `vendor/`.
 - Word parsing uses Mammoth from `vendor/`.
+- Report card PDFs use html2canvas-pro and jsPDF from `vendor/`.
 - Excel parsing uses `fflate` and direct worksheet XML parsing.
 - CSV parsing is implemented locally.
 - Report-card layout and print scaling use CSS and JavaScript.

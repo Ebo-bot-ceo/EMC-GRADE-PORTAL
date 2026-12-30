@@ -206,6 +206,34 @@ function sendWA(id){const s=S.students.find(x=>x.id===id);if(!s)return;const n=w
  window.open('https://wa.me/'+n+'?text='+encodeURIComponent(waMessage(d)),'_blank','noopener');
  S.sent=S.sent||{};S.sent[id]=new Date().toISOString();log(`Opened WhatsApp to send ${s.name}'s report card`);rep()}
 function sendNext(){const next=studs(cur).find(s=>!(S.sent||{})[s.id]&&waNumber(s.parent)&&overall(s.id)>0);if(next)sendWA(next.id);else alert('No unsent report cards with a parent number in this class.')}
+/* ---- PDF to parents ---- */
+/* Draws the same card the screen shows, off screen and at full size, one A4 landscape page per sheet. */
+async function reportPdf(s){if(!window.html2canvas)await loadScoreReader('./vendor/html2canvas-pro.min.js');if(!window.jspdf)await loadScoreReader('./vendor/jspdf.umd.min.js');
+ const host=document.createElement('div');host.style.cssText='position:absolute;left:-20000px;top:0;width:1123px';host.innerHTML=card(s);document.body.appendChild(host);
+ try{host.querySelectorAll('input.ri').forEach(i=>{const d=document.createElement('div');d.className='ri';d.style.cssText=i.style.cssText;d.textContent=i.value||'\u00a0';i.replaceWith(d)});
+  await document.fonts.ready;await Promise.all([...host.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));pack();
+  const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});let n=0;
+  for(const page of host.querySelectorAll('.sp')){const c=await html2canvas(page,{scale:2,backgroundColor:'#fff',logging:false,windowWidth:1280});if(n++)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.9),'JPEG',0,0,297,210)}
+  return new File([pdf.output('blob')],`${s.name} - ${S.term} ${S.year} report card.pdf`.replace(/[\\/:*?"<>|]+/g,'-'),{type:'application/pdf'})}
+ finally{host.remove()}}
+function closePdf(){const el=document.getElementById('pdfDialog');if(el)el.remove()}
+function sentPdf(s,how){S.sent=S.sent||{};S.sent[s.id]=new Date().toISOString();log(`${how} ${s.name}'s report card PDF`);if(tab==='rep')rep()}
+let pdfBusy=false;
+async function sendPdf(id){const s=S.students.find(x=>x.id===id);if(!s||pdfBusy)return;const d=reportData(s);if(!d.total){alert(`${s.name} has no scores yet.`);return}
+ if(d.rows.some(r=>!r[4])&&!confirm(`${s.name}'s report card is not complete yet. Send it anyway?`))return;
+ closePdf();const box=document.createElement('div');box.id='pdfDialog';box.className='edit-report-modal noprint';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+ box.innerHTML=`<div class="edit-report-dialog"><h3>Report card PDF - ${esc(s.name)}</h3><p class="mut">Making the PDF…</p></div>`;document.body.appendChild(box);pdfBusy=true;
+ let file;try{file=await reportPdf(s)}catch(e){box.remove();alert(`Could not make the PDF: ${e.message||e}`);return}finally{pdfBusy=false}
+ if(!box.isConnected)return;
+ const n=waNumber(s.parent),canShare=!!navigator.canShare&&navigator.canShare({files:[file]}),url=URL.createObjectURL(file);
+ const text=`Dear Parent/Guardian, please find attached the ${d.term} ${d.year} report card for ${d.name} (${d.cls}) from ${d.school}. Thank you.`;
+ box.firstElementChild.innerHTML=`<h3>Report card PDF - ${esc(s.name)}</h3><p>${canShare?`Press <b>Share PDF</b>, choose WhatsApp or email, then pick the parent${n?' (+'+n+')':''}.`:`1. Download the PDF. 2. Open the parent's WhatsApp chat. 3. Attach the downloaded file and press Send.`}</p>${n?'':'<p class="bad">No parent number saved for this student. Add one on the Students tab to open their chat.</p>'}
+  <div class="row">${canShare?'<button type="button" class="wa" id="pdfShare">Share PDF</button>':''}<a id="pdfGet" href="${url}" download="${esc(file.name)}"><button type="button">Download PDF</button></a>${n?'<button type="button" class="wa" id="pdfChat">Open parent’s chat</button>':''}<button type="button" class="ghost" id="pdfClose">Close</button></div>`;
+ const on=(i,fn)=>{const el=box.querySelector('#'+i);if(el)el.onclick=fn};
+ on('pdfShare',async()=>{try{await navigator.share({files:[file],text});sentPdf(s,'Shared')}catch(e){if(e.name!=='AbortError')alert('Sharing failed. Use Download PDF instead.')}});
+ on('pdfGet',()=>log(`Downloaded ${s.name}'s report card PDF`));
+ on('pdfChat',()=>{window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text),'_blank','noopener');sentPdf(s,'Opened WhatsApp to send')});
+ on('pdfClose',()=>{box.remove();URL.revokeObjectURL(url)})}
 function setParent(id,el){const s=S.students.find(x=>x.id===id),v=el.value.trim();if(v&&!waNumber(v)){alert('Enter a phone number such as 0244123456 or +233244123456.');el.value=s.parent||'';return}s.parent=v;log(`Updated parent number for ${s.name}`)}
 
 function render(){const a=document.getElementById('app');
@@ -316,10 +344,11 @@ function rep(){const L=studs(cur);
  M(`<div class="card row noprint">${clsPick('rsel=\'all\';rep()')}<div><label>Select student</label><select onchange="rsel=this.value;log('Selected report card '+(this.value==='all'?'all candidates':(this.options[this.selectedIndex].text)));rep()"><option value="all" ${rsel==='all'?'selected':''}>All candidates in class</option>${L.map(s=>`<option value="${s.id}" ${rsel===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
  <button class="alt" onclick="printReports()">Print selected cards</button>
  ${rsel==='all'?'<button class="wa" onclick="sendNext()">Send next to parent on WhatsApp</button>':`<button class="wa" onclick="sendWA('${rsel}')">Send to parent on WhatsApp</button>`}
+ ${rsel==='all'?'':`<button class="wa" onclick="sendPdf('${rsel}')">Send PDF to parent</button>`}
  <button class="ghost" ${rsel==='all'?'disabled':''} onclick="openReportEditor()">Edit report</button>
  <div><label><input type="checkbox" ${inc?'checked':''} onchange="inc=this.checked;rep()"> Include anthem and cover spread</label></div></div>
  <div class="card noprint" style="border-left:4px solid var(--acc)"><b>${rsel==='all'?'Printing: ALL candidates in '+esc(cur)+' ('+L.length+' report cards)':'Printing: INDIVIDUAL report card – '+esc((L.find(x=>x.id===rsel)||{}).name||'')}</b><br><span class="mut">Cards are in order of position. To save as PDF, choose Print, then Save as PDF (A4 landscape).</span></div>
- ${rsel==='all'&&L.length?`<div class="card w noprint"><b>Send to parents on WhatsApp</b><p class="mut">Each button opens the parent's chat with the message and report card link ready. Press Send in WhatsApp.</p><table><tr><th>Position</th><th>Student</th><th>Parent number</th><th>Last opened</th><th></th></tr>${L.map(s=>`<tr><td>${ovPos(cur,s.id)||'—'}</td><td>${esc(s.name)}</td><td><input class="ph-in" type="tel" value="${esc(s.parent||'')}" placeholder="Add number" onchange="setParent('${s.id}',this);rep()"></td><td class="mut">${(S.sent||{})[s.id]?esc(when(S.sent[s.id])):'Not yet'}</td><td><button class="wa" ${waNumber(s.parent)&&overall(s.id)>0?'':'disabled'} onclick="sendWA('${s.id}')">WhatsApp</button></td></tr>`).join('')}</table></div>`:''}
+ ${rsel==='all'&&L.length?`<div class="card w noprint"><b>Send to parents on WhatsApp</b><p class="mut">Each button opens the parent's chat with the message and report card link ready. Press Send in WhatsApp.</p><table><tr><th>Position</th><th>Student</th><th>Parent number</th><th>Last opened</th><th></th></tr>${L.map(s=>`<tr><td>${ovPos(cur,s.id)||'—'}</td><td>${esc(s.name)}</td><td><input class="ph-in" type="tel" value="${esc(s.parent||'')}" placeholder="Add number" onchange="setParent('${s.id}',this);rep()"></td><td class="mut">${(S.sent||{})[s.id]?esc(when(S.sent[s.id])):'Not yet'}</td><td><button class="wa" ${waNumber(s.parent)&&overall(s.id)>0?'':'disabled'} onclick="sendWA('${s.id}')">WhatsApp link</button> <button class="ghost" ${overall(s.id)>0?'':'disabled'} onclick="sendPdf('${s.id}')">PDF</button></td></tr>`).join('')}</table></div>`:''}
  ${L.filter(s=>rsel==='all'||s.id===rsel).map(s=>card(s)).join('')||'<div class="card">Add students first.</div>'}`);fit()}
 function card(s){return (inc?anthem(reportData(s)):'')+sheet(reportData(s),s.id)}
 function anthem(d){
