@@ -408,10 +408,10 @@ addEventListener('resize',()=>{if(isParent()||user&&tab==='rep')fit()});
 addEventListener('hashchange',()=>location.reload());
 
 /* ---- shared records: every device reads and writes the same database ---- */
-let shared=false,missingKeys=[],base={},version=null,pushTimer=null,busy=Promise.resolve(),syncError='';
+let shared=false,base={},version=null,pushTimer=null,busy=Promise.resolve(),syncError='';
 const current=()=>Sync.toDoc(S);
 const pending=()=>shared&&version!==null?Sync.diff(base,current()):[];
-function syncText(){if(!shared)return missingKeys.length?`Saved on this device only (${missingKeys.join(', ')} not set)`:'';return syncError||(pending().length?'Saving…':'✓ Saved online')}
+function syncText(){if(!shared)return '';return syncError||(pending().length?'Saving…':'✓ Saved online')}
 function showSync(){const el=document.getElementById('sync');if(el)el.textContent=syncText()}
 async function call(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:undefined),data=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(data.error||'Could not reach the server.'),{status:r.status});return data}
 /* Take the server's copy, keeping anything changed here since `sent`. */
@@ -436,7 +436,7 @@ async function sharedLogin(){const err=document.getElementById('err');try{await 
 async function sharedPassword(){try{await call('/api/password',{current:document.getElementById('cp').value,next:document.getElementById('np').value});log('Changed password');alert('Password changed. Other devices must sign in again.');set()}catch(e){alert(e.message)}}
 async function start(){
  /* GitHub Pages has no server, so it keeps the old on-device behaviour. */
- if(!location.hostname.endsWith('github.io')){try{const info=await call('/api/session');shared=info.shared;missingKeys=info.missing||[];if(shared){S=DEF();if(info.signedIn){await openRecords();return}}}
+ if(!location.hostname.endsWith('github.io')){try{const info=await call('/api/session');shared=info.shared;if(shared){S=DEF();if(info.signedIn){await openRecords();return}}}
   catch(e){document.getElementById('app').innerHTML='<main><div class="card">Cannot reach the school records right now. Check your connection and reload the page.</div></main>';return}}
  render()}
 setInterval(pull,10000);addEventListener('focus',pull);
