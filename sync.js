@@ -55,6 +55,19 @@
     }
     return ops;
   }
-  const api = { toDoc, fromDoc, diff, apply, missing };
+  /* Unsaved changes are kept on the device with the value each one replaced. */
+  const at = (doc, path) => { const v = path.reduce((n, k) => isMap(n) && Object.hasOwn(n, k) ? n[k] : undefined, doc); return v === undefined ? null : stable(v); };
+  const pack = (base, ops) => ops.map(op => ({ op, was: at(base, op[0]) }));
+  /* Split kept changes: safe to save, or clashing with a newer change from elsewhere. */
+  function replay(doc, kept) {
+    const safe = [], clashes = [];
+    for (const { op, was } of kept) {
+      const now = at(doc, op[0]);
+      if (now === (op.length < 2 ? null : stable(op[1]))) continue;
+      (now === was ? safe : clashes).push(op);
+    }
+    return { safe, clashes };
+  }
+  const api = { toDoc, fromDoc, diff, apply, missing, pack, replay };
   if (typeof module !== 'undefined') module.exports = api; else root.Sync = api;
 })(this);
