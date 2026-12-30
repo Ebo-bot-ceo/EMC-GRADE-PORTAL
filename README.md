@@ -257,16 +257,21 @@ scores, report-card fields, signatures, activity log, import audit, and the
 staff password. The password is a non-cryptographic local hash, not a server
 authentication mechanism.
 
+Scores, report-card fields, term dates and WhatsApp history are stored per year
+and term in `periods["<year>|<TERM>"]`. Change the year or term in the page
+header: a term with no records shows blank, and earlier records are kept.
+Students, subjects and signatures are shared by all terms.
+
 Notable structures:
 
 ```text
 students:
   { id, name, admissionNumber, age, cls }
 
-scores:
+periods[key].scores:
   studentId -> subject -> { sba, exam, by, at }
 
-rep:
+periods[key].rep:
   studentId -> { att, out, promo, conduct, interest, remarks }
 
 log:

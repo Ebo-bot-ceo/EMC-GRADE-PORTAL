@@ -28,6 +28,8 @@
       const p = [...path, k];
       if (!(k in b)) ops.push([p]);
       else if (isMap(a[k]) && isMap(b[k])) diff(a[k], b[k], p, ops);
+      /* A new group is saved entry by entry, so devices filling it at once don't overwrite each other. */
+      else if (!(k in a) && isMap(b[k])) diff({}, b[k], p, ops);
       else if (stable(a[k]) !== stable(b[k])) ops.push([p, b[k]]);
     }
     return ops;
