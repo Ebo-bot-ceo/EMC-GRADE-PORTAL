@@ -178,8 +178,13 @@ function overall(id){const s=S.students.find(x=>x.id===id);return s?scoreOf(s).t
 function ovPos(c,id){const v={};inClass(c).forEach(s=>{const t=overall(s.id);if(t>0)v[s.id]=t});return v[id]==null?'':ord(rank(v,id))}
 function schoolRanking(mode){const rows=S.students.map(s=>({s,...scoreOf(s,mode)})).filter(r=>r.entered).sort((a,b)=>b.total-a.total||a.s.name.localeCompare(b.s.name));
  rows.forEach((r,i)=>r.pos=i&&rows[i-1].total===r.total?rows[i-1].pos:i+1);return rows}
-function autoRemark(s){const v=offeredSubjects(s.cls).map(b=>calc(s.id,b));if(!v.length||v.some(r=>!r||!r.full))return '';const a=v.reduce((t,r)=>t+r.tot,0)/v.length;
- return a>=70?REMARKS[0][1]:a>=60?REMARKS[1][1]:a>=45?REMARKS[2][1]:REMARKS[3][1]}
+/* Performance band for a complete report: 0 is best, -1 until every score is in. */
+function band(s){const v=offeredSubjects(s.cls).map(b=>calc(s.id,b));if(!v.length||v.some(r=>!r||!r.full))return -1;const a=v.reduce((t,r)=>t+r.tot,0)/v.length;
+ return a>=70?0:a>=60?1:a>=45?2:3}
+const autoRemark=s=>REMARKS[band(s)]?.[1]||'';
+const CONDUCT=['Excellent','Very good','Good','Satisfactory'];
+const INTEREST=['Very keen and enthusiastic about learning','Shows strong interest in learning','Shows fair interest in learning','Needs encouragement to take more interest in learning'];
+const autoConduct=s=>CONDUCT[band(s)]||'',autoInterest=s=>INTEREST[band(s)]||'';
 const REMARKS=[['Excellent','An excellent performance. Keep up the good work.'],['Very good','A very good performance. Aim for even greater improvement.'],['Satisfactory','A satisfactory performance. More effort is needed.'],['Needs improvement','Promising effort, but improvement is needed in the next term.']];
 
 /* ---- WhatsApp ---- */
@@ -188,7 +193,7 @@ function waNumber(raw){let d=String(raw||'').replace(/\D/g,'');if(d.startsWith('
 function reportData(s){const R=S.rep[s.id]||{};
  return{school:S.school,motto:S.motto,phones:S.phones,term:S.term,year:S.year,end:S.end,next:S.next,name:s.name,age:s.age,cls:s.cls,roll:inClass(s.cls).length,
  rows:offeredSubjects(s.cls).map(b=>{const r=calc(s.id,b);return r?[b,r.cls,r.ex,r.tot,r.full?1:0,subPos(s.cls,b,s.id)]:[b]}),
- total:overall(s.id),pos:ovPos(s.cls,s.id),rep:{...R,remarks:R.remarks||autoRemark(s)}}}
+ total:overall(s.id),pos:ovPos(s.cls,s.id),rep:{...R,conduct:R.conduct||autoConduct(s),interest:R.interest||autoInterest(s),remarks:R.remarks||autoRemark(s)}}}
 const b64=u=>{let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const unb64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 /* The report travels inside the link itself (after #), so nothing is stored on a server. */
@@ -354,8 +359,8 @@ function openReportEditor(){
     <div><label>Attendance</label><input id="re_att" value="${esc(R.att||'')}"></div>
     <div><label>Out of</label><input id="re_out" value="${esc(R.out||'')}"></div>
     <div><label>Promoted to</label><input id="re_promo" value="${esc(R.promo||'')}"></div>
-    <div><label>Conduct</label><input id="re_conduct" value="${esc(R.conduct||'')}"></div>
-    <div class="span-2"><label>Interest</label><input id="re_interest" value="${esc(R.interest||'')}" style="width:100%"></div>
+    <div><label>Conduct</label><input id="re_conduct" value="${esc(R.conduct||'')}" placeholder="${esc(autoConduct(s)||'Filled automatically once all scores are in')}"></div>
+    <div class="span-2"><label>Interest</label><input id="re_interest" value="${esc(R.interest||'')}" placeholder="${esc(autoInterest(s)||'Filled automatically once all scores are in')}" style="width:100%"></div>
     <div class="span-2"><label>Class teacher’s remarks</label><textarea id="re_remarks" placeholder="${esc(autoRemark(s)||'Filled automatically once all scores are in')}">${esc(R.remarks||'')}</textarea>
      <div class="report-remark-presets">
       <span class="mut">Quick remarks:</span>
