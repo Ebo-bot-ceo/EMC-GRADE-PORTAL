@@ -227,7 +227,7 @@ function login(){if(shared){sharedLogin();return}const u=document.getElementById
  else if(hash(p)!==S.pw){log('Failed sign-in: incorrect password',u);e.textContent='Wrong password.';return}
  user=u;tab='dash';sessionId=sessionKey();if(firstLogin)log('Set initial password');log('Signed in');log('Opened Dashboard');render()}
  function goTab(next,label){if(tab===next)return;tab=next;log('Opened '+label);render()}
- async function logout(){log('Logged out');if(shared){await push();if(pending().length&&!confirm('Some changes are not saved yet. Log out and lose them?'))return;await call('/api/logout',{}).catch(()=>{});S=DEF();base={};version=null}user=null;sessionId=null;render()}
+ async function logout(){log('Logged out');if(shared){await push();if(pending().length&&!confirm('Some changes are not saved yet. Log out and lose them?'))return;try{localStorage.removeItem(outbox)}catch(e){}await call('/api/logout',{}).catch(()=>{});S=DEF();base={};version=null}user=null;sessionId=null;render()}
 const M=h=>document.getElementById('m').innerHTML=h;
 let rankMode='total',rankCls='';
 function ranking(){const all=schoolRanking(rankMode),rows=all.filter(r=>!rankCls||r.s.cls===rankCls),medal=p=>p<=3?`<span class="medal m${p}">${p}</span>`:ord(p);
@@ -423,14 +423,22 @@ async function call(url,body){const r=await fetch(url,body?{method:'POST',header
 /* Take the server's copy, keeping anything changed here since `sent`. */
 function adopt(data,sent){const mine=Sync.diff(sent,current());base=data.doc;version=data.version;S={...DEF(),...Sync.fromDoc(Sync.apply(JSON.parse(JSON.stringify(base)),mine))}}
 function serial(job){return busy=busy.then(job).then(()=>{syncError=''}).catch(e=>{if(e.status===401){user=null;render();const el=document.getElementById('err');if(el)el.textContent=e.message}else{syncError='Not saved yet. Retrying…';clearTimeout(pushTimer);pushTimer=setTimeout(push,5000)}}).then(showSync)}
-function push(){return serial(async()=>{if(!user||version===null)return;const sent=current(),ops=Sync.diff(base,sent);if(ops.length)adopt(await call('/api/data',{ops}),sent)})}
-function queuePush(){clearTimeout(pushTimer);pushTimer=setTimeout(push,400);setTimeout(showSync)}
+/* Until the server confirms a change it is also kept on this device, so closing the
+   page while the server is restarting loses nothing. One entry per open tab. */
+const OUTBOX=KEY+'_outbox_',outbox=OUTBOX+Date.now().toString(36)+Math.random().toString(36).slice(2);
+function keep(){if(!shared||version===null)return;try{const ops=pending();if(ops.length)localStorage.setItem(outbox,JSON.stringify(Sync.pack(base,ops)));else localStorage.removeItem(outbox)}catch(e){}}
+function restoreUnsaved(){let keys=[];try{keys=Object.keys(localStorage).filter(k=>k.startsWith(OUTBOX)).sort()}catch(e){}
+ for(const k of keys){try{const {safe,clashes}=Sync.replay(current(),JSON.parse(localStorage.getItem(k)));
+  const mine=clashes.length&&confirm(`${clashes.length} unsaved change(s) from this device clash with newer records. OK saves this device's version. Cancel keeps the newer records.`)?clashes:[];
+  S={...DEF(),...Sync.fromDoc(Sync.apply(current(),[...safe,...mine]))};keep();localStorage.removeItem(k)}catch(e){console.error(e)}}}
+function push(){return serial(async()=>{if(!user||version===null)return;const sent=current(),ops=Sync.diff(base,sent);if(ops.length){adopt(await call('/api/data',{ops}),sent);keep()}})}
+function queuePush(){keep();clearTimeout(pushTimer);pushTimer=setTimeout(push,400);setTimeout(showSync)}
 /* Pick up what other devices saved, without redrawing under someone who is typing. */
 let stale=false;
-function pull(){return serial(async()=>{if(!user||version===null||document.hidden)return;const sent=current(),data=await call('/api/data?v='+version);if(data.doc){adopt(data,base);stale=true}
+function pull(){return serial(async()=>{if(!user||version===null||document.hidden)return;const sent=current(),data=await call('/api/data?v='+version);if(data.doc){adopt(data,base);keep();stale=true}
  const typing=document.activeElement&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=='file';
  if(stale&&!typing&&!scoreImport&&!document.getElementById('reportEditor')){stale=false;render()}})}
-async function openRecords(){const data=await call('/api/data');if(version!==null)adopt(data,base);else{base=data.doc;version=data.version;S={...DEF(),...Sync.fromDoc(base)}}user='Exceladmin';sessionId=sessionKey();importDevice();tab='dash';log('Signed in');render()}
+async function openRecords(){const data=await call('/api/data');if(version!==null)adopt(data,base);else{base=data.doc;version=data.version;S={...DEF(),...Sync.fromDoc(base)}}user='Exceladmin';sessionId=sessionKey();restoreUnsaved();importDevice();tab='dash';log('Signed in');render()}
 /* Records typed into this browser before they were shared are added once, never overwriting. */
 function importDevice(){let old=null;try{if(!localStorage.getItem(KEY+'_shared'))old=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  if(!old||!Array.isArray(old.students)||!old.students.length)return;

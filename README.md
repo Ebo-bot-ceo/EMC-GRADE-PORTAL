@@ -67,7 +67,9 @@ variables are set:
 - `DATABASE_URL`: the Postgres connection string
 - `ADMIN_PASSWORD`: the first sign-in password for `Exceladmin`
 
-Devices send only what changed and fetch updates every 10 seconds. Without the
+Devices send only what changed and fetch updates every 10 seconds. A change the
+server has not confirmed (for example during a deploy) is kept on the device and
+saved at the next sign-in. Without the
 variables, or on GitHub Pages, records stay in the browser. The sections below
 that describe browser storage and a static deployment apply to that mode.
 
