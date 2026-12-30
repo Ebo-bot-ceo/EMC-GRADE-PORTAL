@@ -27,7 +27,8 @@
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       const p = [...path, k];
       if (!(k in b)) ops.push([p]);
-      else if (isMap(a[k]) && isMap(b[k])) diff(a[k], b[k], p, ops);
+      /* A new map is sent entry by entry, so two devices filling a blank term don't replace each other. */
+      else if (isMap(b[k]) && (isMap(a[k]) || (!(k in a) && Object.keys(b[k]).length))) diff(a[k] || {}, b[k], p, ops);
       else if (stable(a[k]) !== stable(b[k])) ops.push([p, b[k]]);
     }
     return ops;

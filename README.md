@@ -55,9 +55,19 @@ static site through GitHub Pages.
 - Class lists are ordered by performance. **School ranking** ranks all classes
   from Grade 1 to JHS 2 by total score or SBA only.
 - Add a parent number to a student, then use **Report cards** to open WhatsApp
-  with a message and report card link. The sender presses Send. The report data
-  is inside the link, so anyone holding the link can read it.
+  with a message, and attach the report card PDF. The sender presses Send.
 - **Settings** downloads and restores a backup of all records.
+
+## Terms, PDF reports and reading colours
+
+- Change the term or year under **Settings > School and term**. A new term starts
+  with blank scores and report cards. Earlier terms are kept and can be reopened.
+  **+ Add another term…** adds any term name.
+- **Send to parent on WhatsApp** makes the report card as a PDF. On a phone, share
+  it straight to WhatsApp. On a computer, download it and attach it in the
+  parent's chat.
+- **Scores background** on the report card changes the colours behind subjects and
+  scores, including high-contrast choices.
 
 ## Shared records across devices
 
@@ -473,6 +483,7 @@ Do not commit browser state, passwords, student records, or private signatures.
 Third-party libraries are bundled in `vendor/`:
 
 - `fflate` for reading `.xlsx` ZIP archives
+- html2canvas and jsPDF for the report card PDF
 - Mammoth.js for `.docx` parsing
 - PDF.js for text-based PDF parsing
 
