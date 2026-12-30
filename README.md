@@ -59,6 +59,18 @@ static site through GitHub Pages.
   is inside the link, so anyone holding the link can read it.
 - **Settings** downloads and restores a backup of all records.
 
+## Shared records across devices
+
+`npm start` runs `server.js`, which keeps records in Postgres when both
+variables are set:
+
+- `DATABASE_URL`: the Postgres connection string
+- `ADMIN_PASSWORD`: the first sign-in password for `Exceladmin`
+
+Devices send only what changed and fetch updates every 10 seconds. Without the
+variables, or on GitHub Pages, records stay in the browser. The sections below
+that describe browser storage and a static deployment apply to that mode.
+
 ## Quick start
 
 ### Run locally
